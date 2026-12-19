@@ -110,6 +110,16 @@ describe("report renderers and exporters", () => {
     expect(html).not.toMatch(/@import\s+(?:url\()?["']?https?:\/\//i);
   });
 
+  it("adds an escaped CRLF warning only when present in the Markdown manifest", () => {
+    const plain = renderMarkdownReport(result);
+    expect(plain).not.toContain("CRLF Warning");
+    expect(plain.endsWith(`\`bootstrapIterations\`: \`${result.manifest.bootstrapIterations}\`\n`)).toBe(true);
+
+    const manifest = { ...result.manifest, crlfWarning: "a|b\r\n<repo>" };
+    const md = renderMarkdownReport({ ...result, manifest });
+    expect(md).toBe(plain + "- **CRLF Warning:** a\\|b &lt;repo&gt;\n");
+  });
+
   it("enforces < 950 KiB cap on Markdown reports with explicit truncation notice", () => {
     const baseTask = result.tasks[0]!;
     const hugeTasks = Array.from({ length: 12000 }, (_, i) => ({
@@ -126,6 +136,15 @@ describe("report renderers and exporters", () => {
     const bytes = Buffer.byteLength(md, "utf8");
     expect(bytes).toBeLessThan(950 * 1024);
     expect(md.toLowerCase()).toContain("truncat");
+
+    const crlfWarning = "界".repeat(1000);
+    const warned = renderMarkdownReport({
+      ...hugeResult,
+      manifest: { ...result.manifest, crlfWarning },
+    });
+    expect(Buffer.byteLength(warned, "utf8")).toBeLessThanOrEqual(950 * 1024);
+    expect(warned).toContain("Task appendix truncated");
+    expect(warned).toContain(crlfWarning);
   });
 
   it("renders well-formed JUnit XML with escaped special characters", () => {

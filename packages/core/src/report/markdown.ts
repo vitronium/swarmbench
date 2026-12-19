@@ -114,6 +114,9 @@ export function renderMarkdownReport(
     `- \`manifestHash\`: \`${result.manifest.manifestHash}\``,
     `- \`pricingAsOf\`: \`${result.manifest.pricingAsOf}\` (\`${result.manifest.pricingSha256}\`)`,
     `- \`seed\`: \`${result.manifest.seed}\` | \`bootstrapIterations\`: \`${result.manifest.bootstrapIterations}\``,
+    ...(result.manifest.crlfWarning !== undefined
+      ? [`- **CRLF Warning:** ${escapeMarkdownCell(result.manifest.crlfWarning)}`]
+      : []),
     "",
   ].join("\n");
 
