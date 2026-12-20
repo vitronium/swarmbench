@@ -14,10 +14,17 @@ export const MANIFEST_LOCKFILE_NAMES: ReadonlySet<string> = new Set([
   "uv.lock",
   "poetry.lock",
   "pipfile.lock",
+  "pdm.lock",
+  "pyproject.toml",
   "go.sum",
   "go.mod",
+  "composer.json",
   "composer.lock",
   "gemfile.lock",
+  "flake.lock",
+  "mix.lock",
+  "pubspec.lock",
+  "gradle.lockfile",
 ]);
 
 function stripControlChars(input: string, maxLen = 1000): string {

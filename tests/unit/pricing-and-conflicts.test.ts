@@ -538,11 +538,21 @@ describe("merge-tree NUL output parsing and conflict taxonomy", () => {
       "go.mod",
       "composer.lock",
       "Gemfile.lock",
+      "flake.lock",
+      "mix.lock",
+      "pubspec.lock",
+      "gradle.lockfile",
+      "pdm.lock",
+      "pyproject.toml",
+      "composer.json",
     ];
     for (const file of lockfiles) {
       expect(isManifestOrLockfile(`nested/dir/${file}`)).toBe(true);
     }
-    expect(isManifestOrLockfile("src/index.ts")).toBe(false);
+    expect(isManifestOrLockfile("nested\\dir\\FLAKE.LOCK")).toBe(true);
+    for (const file of ["src/index.ts", "src/flake.lock.ts", "composer.json.bak", "pyproject.toml.example"]) {
+      expect(isManifestOrLockfile(file)).toBe(false);
+    }
 
     const oid = "b".repeat(40);
     const lockOnlyRaw =
