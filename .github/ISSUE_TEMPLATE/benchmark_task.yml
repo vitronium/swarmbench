@@ -20,6 +20,31 @@ body:
     validations:
       required: true
 
+  - type: input
+    id: source_url
+    attributes:
+      label: Upstream Source URL
+      description: "Provide the public URL used for `metadata.sourceUrl` for an upstream-derived task, or note that this is an original fixture."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: upstream_license
+    attributes:
+      label: Upstream Source License
+      description: "Tasks committed under `tasks/` must come from an Apache-2.0/MIT-compatible source or be an original fixture."
+      options:
+        - "Apache-2.0"
+        - "MIT"
+        - "BSD-2-Clause"
+        - "BSD-3-Clause"
+        - "ISC"
+        - "Original fixture written for swarmbench (Apache-2.0)"
+        - "Other OSI-approved license (specify in notes)"
+        - "Private / incompatible license (discussion only, do not PR to tasks/)"
+    validations:
+      required: true
+
   - type: dropdown
     id: coupling
     attributes:
@@ -60,6 +85,14 @@ body:
     validations:
       required: true
 
+  - type: textarea
+    id: contamination
+    attributes:
+      label: Contamination Disclosure
+      description: "State the baseCommit date, whether the fix is publicly available in an issue, pull request or commit, and any overlap with public benchmark suites."
+    validations:
+      required: true
+
   - type: checkboxes
     id: checklist
     attributes:
@@ -70,4 +103,8 @@ body:
         - label: Does not require secrets or unpinned external network state.
           required: true
         - label: Discloses whether subtasks/hints are oracle-decomposition only.
+          required: true
+        - label: "Contains no solution patches, hidden test expectations, or solution commit IDs in the prompt or non-oracle subtasks."
+          required: true
+        - label: "Uses LF line endings and documents Windows support or OS requirements; if tested on Windows, checked core.autocrlf=false behavior."
           required: true
