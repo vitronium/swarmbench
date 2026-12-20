@@ -1,6 +1,7 @@
+import fs from "node:fs";
 import path from "node:path";
 import { renderJUnitXml, renderOtelJsonl, renderSweBenchJsonl } from "@swarmbench/core";
-import { loadBenchmarkResult, writeExportFile } from "@swarmbench/core/node";
+import { loadBenchmarkResult, resolveSafePath, writeExportFile } from "@swarmbench/core/node";
 import { CliError, EXIT_USAGE } from "../util/exit-codes.js";
 import { formatWarn, hasSyntheticData, shortHash } from "../util/format.js";
 
@@ -9,6 +10,7 @@ export type ExportFormat = "junit" | "swebench" | "otel" | "json";
 export interface ExportOptions {
   format?: string;
   out?: string;
+  patchesDir?: string;
 }
 
 const VALID_FORMATS = new Set<ExportFormat>(["junit", "swebench", "otel", "json"]);
@@ -61,9 +63,28 @@ export async function runExportCommand(resultArg: string, options: ExportOptions
     case "junit":
       content = renderJUnitXml(result);
       break;
-    case "swebench":
-      content = renderSweBenchJsonl(result);
+    case "swebench": {
+      let patches: Record<string, string> | undefined;
+      if (options.patchesDir !== undefined) {
+        if (options.patchesDir.length === 0 || options.patchesDir.includes("\0") || /^\\\\[.?]\\/.test(options.patchesDir)) {
+          throw new CliError(`Invalid --patches-dir path '${options.patchesDir}'.`, EXIT_USAGE);
+        }
+        const patchesRoot = path.resolve(process.cwd(), options.patchesDir);
+        if (!fs.existsSync(patchesRoot) || !fs.statSync(patchesRoot).isDirectory()) {
+          throw new CliError(`--patches-dir is not an existing directory: '${options.patchesDir}'.`, EXIT_USAGE);
+        }
+        patches = {};
+        for (const trial of result.trials) {
+          const candidateName = trial.patchRef ? path.basename(trial.patchRef) : `${trial.trialId}.patch`;
+          const candidatePath = resolveSafePath(patchesRoot, candidateName);
+          if (fs.existsSync(candidatePath) && fs.statSync(candidatePath).isFile()) {
+            patches[trial.trialId] = fs.readFileSync(candidatePath, "utf8");
+          }
+        }
+      }
+      content = renderSweBenchJsonl(result, patches);
       break;
+    }
     case "otel":
       content = renderOtelJsonl(result);
       break;

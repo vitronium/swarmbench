@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Download, FileJson } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, FileJson } from "lucide-react";
 import {
   renderHtmlReport,
   renderMarkdownReport,
@@ -35,7 +35,21 @@ export function ExportMenu({
   disabled = false,
 }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const flashStatus = (msg: string) => {
+    setStatusMsg(msg);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setStatusMsg(null), 2600);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -78,6 +92,31 @@ export function ExportMenu({
     setOpen(false);
   };
 
+  const handleCopyMarkdown = async () => {
+    const md = renderMarkdownReport(activeResult);
+    try {
+      await navigator.clipboard.writeText(md);
+      flashStatus("Copied Markdown summary");
+    } catch {
+      flashStatus("Clipboard unavailable");
+    }
+    setOpen(false);
+  };
+
+  const handleCopyCitation = async () => {
+    const synthSuffix = isSyntheticActive
+      ? ` [${activeResult.syntheticNotice?.syntheticLabel ?? "SIMULATED DEMO DATA"}]`
+      : "";
+    const citation = `swarmbench (vitronium/swarmbench, v0.1.0, Apache-2.0) — https://github.com/vitronium/swarmbench/blob/main/CITATION.cff | suite=${activeResult.suite.id} manifestHash=${activeResult.manifest.manifestHash} contentHash=${activeResult.manifest.contentHash}${synthSuffix}`;
+    try {
+      await navigator.clipboard.writeText(citation);
+      flashStatus("Copied citation");
+    } catch {
+      flashStatus("Clipboard unavailable");
+    }
+    setOpen(false);
+  };
+
   return (
     <div className="menu-wrap" ref={wrapRef}>
       <button
@@ -88,10 +127,13 @@ export function ExportMenu({
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
       >
-        <Download size={14} aria-hidden="true" />
-        <span>Export</span>
+        {statusMsg ? <Check size={14} aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
+        <span>{statusMsg ?? "Export"}</span>
         <ChevronDown size={13} aria-hidden="true" />
       </button>
+      <span className="sr-only" role="status" aria-live="polite">
+        {statusMsg ?? ""}
+      </span>
 
       {open && (
         <div className="menu-dropdown" role="menu" aria-label="Export reports">
@@ -102,6 +144,18 @@ export function ExportMenu({
           <button type="button" className="menu-item" role="menuitem" onClick={handleDownloadMarkdown}>
             <span>Download Markdown</span>
             <span className="menu-item-meta">.md</span>
+          </button>
+          <button type="button" className="menu-item" role="menuitem" onClick={() => void handleCopyMarkdown()}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Copy size={13} aria-hidden="true" />
+              Copy Markdown summary
+            </span>
+          </button>
+          <button type="button" className="menu-item" role="menuitem" onClick={() => void handleCopyCitation()}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Copy size={13} aria-hidden="true" />
+              Copy citation
+            </span>
           </button>
           <button type="button" className="menu-item" role="menuitem" onClick={handleDownloadJson}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
