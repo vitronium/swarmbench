@@ -92,6 +92,32 @@ describe("swarmbench CLI end-to-end", () => {
     expect(demoRes.exitCode).toBe(0);
   });
 
+  it("validates pricing tables and rejects tampered SHA-256 digests", async () => {
+    const validRes = await runCli([
+      "validate",
+      path.join("data", "pricing", "default-pricing.json"),
+      "--kind",
+      "pricing",
+    ]);
+    expect(validRes.exitCode).toBe(0);
+    expect(validRes.stdout).toContain("OK [pricing]");
+
+    const tempDir = makeTempDir("sb-pricing-");
+    const tamperedPath = path.join(tempDir, "tampered-pricing.json");
+    const original = JSON.parse(
+      fs.readFileSync(path.join(ROOT_DIR, "data", "pricing", "default-pricing.json"), "utf8"),
+    ) as { models: Record<string, { inputPer1MTokensUsd: number }> };
+    const firstModel = Object.keys(original.models)[0]!;
+    original.models[firstModel]!.inputPer1MTokensUsd += 1;
+    fs.writeFileSync(tamperedPath, JSON.stringify(original, null, 2) + "\n", "utf8");
+
+    const badRes = await runCli(["validate", tamperedPath, "--kind", "pricing"], {
+      expectFail: true,
+    });
+    expect(badRes.exitCode).not.toBe(0);
+    expect(badRes.stderr + badRes.stdout).toMatch(/sha256 mismatch/i);
+  });
+
   it("validates all 5 example tasks and fixtures/demo-suite.yaml", async () => {
     const exampleDir = path.join(ROOT_DIR, "tasks/examples");
     const taskFiles = fs
