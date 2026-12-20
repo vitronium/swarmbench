@@ -12,10 +12,33 @@ Token usage values in `steps.json` are clearly labeled fixture constants (`costP
 
 No nested `.git` directory is committed inside `fixtures/` (`repoPath: "./repo"` in `fixtures/tasks/*.yaml` resolves relative to the suite directory `fixtures/`). To run `demo-suite.yaml` locally against a real temporary git repo:
 
+### POSIX (`bash`)
+
+```bash
+# POSIX / bash (from repo root)
+cp -r fixtures/base-repo fixtures/repo
+git -C fixtures/repo init -b main
+git -C fixtures/repo config user.email "fixture@example.invalid"
+git -C fixtures/repo config user.name "Fixture Bot"
+git -C fixtures/repo add .
+git -C fixtures/repo commit -m "chore: fixture base commit"
+sha="$(git -C fixtures/repo rev-parse HEAD)"
+echo "Replace baseCommit in fixtures/tasks/*.yaml with: $sha"
+```
+
+Then run:
+
+```bash
+node packages/cli/dist/index.js run fixtures/demo-suite.yaml --out .swarmbench/fixture-run
+```
+
+### PowerShell (Windows)
+
 ```powershell
 # PowerShell (from repo root)
 Copy-Item -Recurse fixtures/base-repo fixtures/repo
-git -C fixtures/repo init
+git -C fixtures/repo init -b main
+git -C fixtures/repo config core.autocrlf false
 git -C fixtures/repo config user.email "fixture@example.invalid"
 git -C fixtures/repo config user.name "Fixture Bot"
 git -C fixtures/repo add .
@@ -29,5 +52,7 @@ Then run:
 ```powershell
 node packages/cli/dist/index.js run fixtures/demo-suite.yaml --out .swarmbench/fixture-run
 ```
+
+> **Windows note:** Set `git -C fixtures/repo config core.autocrlf false` (as shown above) so fixture patches apply cleanly without CRLF mismatches. If `git` is not on `PATH`, pass `--git-bin <path-to-git.exe>` or set the `SWARMBENCH_GIT_BIN` environment variable.
 
 Integration tests typically copy `fixtures/base-repo`, `fixtures/patches`, `fixtures/steps.json`, `fixtures/tasks/*.yaml`, and `fixtures/demo-suite.yaml` into a temporary directory, initialize `repo/`, substitute the real `HEAD` commit SHA, and execute `executeSuite` or the CLI binary.
