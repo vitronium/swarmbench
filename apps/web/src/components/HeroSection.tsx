@@ -18,7 +18,8 @@ interface HeroSectionProps {
 }
 
 const CLI_CMD =
-  "node packages/cli/dist/index.js demo-data --out result.json && node packages/cli/dist/index.js report result.json --out reports";
+  "node packages/cli/dist/index.js demo-data --out result.json\n" +
+  "node packages/cli/dist/index.js report result.json --out reports";
 
 export function HeroSection({
   aggregates,
