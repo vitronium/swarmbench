@@ -53,7 +53,7 @@ Start at the lowest rung that fits your goal:
 Requirements:
 
 - Node.js `>= 22.0.0` (CI runs Node 24)
-- Git `>= 2.38` (required for `git merge-tree --write-tree -z`)
+- Git `>= 2.40` (required for `git merge-tree --write-tree -z --merge-base`)
 
 ```bash
 npm install

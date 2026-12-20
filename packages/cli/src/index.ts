@@ -94,6 +94,7 @@ function buildProgram(): Command {
     .description("Export CI and interoperability artifacts (JUnit XML, SWE-bench JSONL, OTel JSONL, JSON).")
     .option("--format <format>", "Export format: junit | swebench | otel | json", "json")
     .option("--out <file>", "Destination file path")
+    .option("--patches-dir <dir>", "Directory containing <trialId>.patch files for swebench export")
     .action(async (resultPath: string, opts: Parameters<typeof runExportCommand>[1]) => {
       await runExportCommand(resultPath, opts);
     });

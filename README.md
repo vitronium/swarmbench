@@ -37,7 +37,7 @@ Recent empirical studies find that multi-agent coding setups frequently trade co
 
 ## Quickstart
 
-Requirements: Node.js `>= 22.0.0`, Git `>= 2.38`.
+Requirements: Node.js `>= 22.0.0`, Git `>= 2.40` (required for `git merge-tree --merge-base`).
 
 ```bash
 npm install

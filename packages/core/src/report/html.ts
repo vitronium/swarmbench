@@ -351,7 +351,7 @@ ${banner}
     <p><code>contentHash</code>: <span class="mono">${escapeHtml(result.manifest.contentHash)}</span> · <code>manifestHash</code>: <span class="mono">${escapeHtml(result.manifest.manifestHash)}</span></p>
     <p><code>pricingAsOf</code>: <span class="mono">${escapeHtml(result.manifest.pricingAsOf)}</span> · <code>pricingSha256</code>: <span class="mono">${escapeHtml(result.manifest.pricingSha256)}</span> · <code>seed</code>: <span class="mono">${result.manifest.seed}</span></p>
     ${crlfLine}
-    <p>Generated offline by <code>@swarmbench/core</code> v0.1.0 with zero external network requests. Unknown or incomplete pricing is reported as <code>N/A</code>.</p>
+    <p>Generated offline by <code>@swarmbench/core</code> v0.1.0 with zero external network requests. Unknown or incomplete pricing is reported as <code>N/A</code>. Source: <a href="https://github.com/vitronium/swarmbench">vitronium/swarmbench</a> · Citation: <a href="https://github.com/vitronium/swarmbench/blob/main/CITATION.cff">CITATION.cff</a>.</p>
   </footer>
 </main>
 </body>

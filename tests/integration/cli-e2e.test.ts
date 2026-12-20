@@ -615,4 +615,42 @@ describe("swarmbench CLI end-to-end", () => {
     });
     expect(res.exitCode).toBe(2);
   });
+
+  it("loads patches from --patches-dir for swebench export and rejects unsafe paths", async () => {
+    const dir = makeTempDir("sb-export-patches-");
+    const resultPath = path.join(dir, "result.json");
+    const patchesDir = path.join(dir, "patches");
+    const outFile = path.join(dir, "predictions.jsonl");
+    fs.mkdirSync(patchesDir, { recursive: true });
+
+    const fixture = BenchmarkResultSchema.parse(
+      JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "data/demo/synthetic-suite.json"), "utf8")),
+    );
+    const firstTrial = fixture.trials[0]!;
+    const patchBody = "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n";
+    fs.writeFileSync(path.join(patchesDir, `${firstTrial.trialId}.patch`), patchBody, "utf8");
+    fs.writeFileSync(resultPath, JSON.stringify(fixture), "utf8");
+
+    const okRes = await runCli([
+      "export",
+      resultPath,
+      "--format",
+      "swebench",
+      "--patches-dir",
+      patchesDir,
+      "--out",
+      outFile,
+    ]);
+    expect(okRes.exitCode).toBe(0);
+    const firstLine = fs.readFileSync(outFile, "utf8").trim().split("\n")[0]!;
+    const parsed = JSON.parse(firstLine) as { instance_id: string; model_patch: string };
+    expect(parsed.instance_id).toBe(`${firstTrial.taskId}__t${firstTrial.trialIndex}`);
+    expect(parsed.model_patch).toBe(patchBody);
+
+    const badRes = await runCli(
+      ["export", resultPath, "--format", "swebench", "--patches-dir", "\\\\server\\share", "--out", outFile],
+      { expectFail: true },
+    );
+    expect(badRes.exitCode).not.toBe(0);
+  });
 });
