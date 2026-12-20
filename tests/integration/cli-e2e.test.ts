@@ -567,6 +567,48 @@ describe("swarmbench CLI end-to-end", () => {
     expect(parsed.runA.manifestHash).not.toBe(parsed.runB.manifestHash);
   });
 
+  it("attributes Markdown comparisons and warns when either run is underpowered", async () => {
+    const dir = makeTempDir("sb-compare-power-");
+    const underpowered = path.join(dir, "underpowered.json");
+    const powered = path.join(dir, "powered.json");
+    const fixture = BenchmarkResultSchema.parse(
+      JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "data/demo/synthetic-suite.json"), "utf8")),
+    );
+    expect(fixture.aggregates.underpowered).toBe(true);
+    fs.writeFileSync(underpowered, JSON.stringify(fixture));
+    fs.writeFileSync(powered, JSON.stringify({
+      ...fixture,
+      aggregates: { ...fixture.aggregates, underpowered: false, underpoweredReasons: [] },
+    }));
+
+    const compareMarkdown = async (...files: string[]) => {
+      const { stdout } = await runCli([
+        "compare",
+        ...files,
+        "--include-synthetic",
+        "--format",
+        "markdown",
+      ]);
+      const attribution = "[vitronium/swarmbench](https://github.com/vitronium/swarmbench)";
+      expect(stdout.split(attribution)).toHaveLength(2);
+      expect(stdout.trimEnd().split("\n").at(-1)).toContain(attribution);
+      expect(stdout).toMatch(/^> NOTICE:/m);
+      return stdout.split("\n").filter((line) => line.startsWith("> Warning: Underpowered comparison"));
+    };
+
+    expect(await compareMarkdown(underpowered)).toHaveLength(1);
+    for (const [a, b, warned] of [
+      [underpowered, powered, ["Run A"]],
+      [powered, underpowered, ["Run B"]],
+      [underpowered, underpowered, ["Run A", "Run B"]],
+      [powered, powered, []],
+    ] as const) {
+      const warnings = await compareMarkdown(a, b);
+      expect(warnings).toHaveLength(warned.length === 0 ? 0 : 1);
+      expect(["Run A", "Run B"].filter((label) => warnings[0]?.includes(label))).toEqual(warned);
+    }
+  });
+
   it("exits with code 2 when run is invoked with --concurrency 2", async () => {
     const res = await runCli(["run", "fixtures/demo-suite.yaml", "--concurrency", "2"], {
       expectFail: true,
