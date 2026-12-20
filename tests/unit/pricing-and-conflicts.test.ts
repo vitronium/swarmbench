@@ -336,6 +336,109 @@ describe("parseUsageOutput", () => {
     expect(parsed).toEqual(canonical);
   });
 
+  it("parses Codex nested info.last_token_usage events", () => {
+    const stdout = JSON.stringify({
+      type: "event_msg",
+      info: {
+        last_token_usage: {
+          input_tokens: 600,
+          cached_input_tokens: 400,
+          output_tokens: 120,
+          reasoning_output_tokens: 30,
+        },
+      },
+    });
+    const parsed = parseUsageOutput("codex", stdout, "");
+    expect(parsed.uncachedInputTokens).toBe(200);
+    expect(parsed.cacheReadInputTokens).toBe(400);
+    expect(parsed.outputTokens).toBe(120);
+    expect(parsed.reasoningOutputTokens).toBe(30);
+    expect(parsed.reasoningIncludedInOutput).toBe(true);
+    expect(parsed.costUsd).toBeNull();
+    expect(parsed.costProvenance).toBe("unknown");
+  });
+
+  it("infers Gemini reasoningIncludedInOutput=true when totalTokenCount matches prompt + candidates", () => {
+    const stdout = JSON.stringify({
+      usageMetadata: {
+        promptTokenCount: 500,
+        cachedContentTokenCount: 100,
+        candidatesTokenCount: 200,
+        thoughtsTokenCount: 60,
+        totalTokenCount: 700,
+      },
+    });
+    const parsed = parseUsageOutput("gemini", stdout, "");
+    expect(parsed.uncachedInputTokens).toBe(400);
+    expect(parsed.cacheReadInputTokens).toBe(100);
+    expect(parsed.outputTokens).toBe(200);
+    expect(parsed.reasoningOutputTokens).toBe(60);
+    expect(parsed.reasoningIncludedInOutput).toBe(true);
+    expect(parsed.costUsd).toBeNull();
+    expect(parsed.costProvenance).toBe("unknown");
+  });
+
+  it("parses Aider cache_read_tokens, cache_write_tokens, and total_cost", () => {
+    const stdout = JSON.stringify({
+      prompt_tokens: 1000,
+      completion_tokens: 300,
+      cache_read_tokens: 450,
+      cache_write_tokens: 150,
+      total_cost: 0.0275,
+    });
+    const parsed = parseUsageOutput("aider", stdout, "");
+    expect(parsed.uncachedInputTokens).toBe(1000);
+    expect(parsed.cacheReadInputTokens).toBe(450);
+    expect(parsed.cacheCreationInputTokens).toBe(150);
+    expect(parsed.outputTokens).toBe(300);
+    expect(parsed.reasoningIncludedInOutput).toBe(false);
+    expect(parsed.costUsd).toBeCloseTo(0.0275, 6);
+    expect(parsed.costProvenance).toBe("estimated");
+    expect(parsed.costNote?.toLowerCase()).toContain("aider");
+  });
+
+  it("falls back backwards across multi-event JSONL when trailing objects lack usage fields", () => {
+    const codexStdout = [
+      JSON.stringify({
+        type: "event_msg",
+        info: {
+          last_token_usage: {
+            input_tokens: 500,
+            cached_input_tokens: 100,
+            output_tokens: 80,
+            reasoning_output_tokens: 20,
+          },
+        },
+      }),
+      JSON.stringify({ type: "session.completed", ok: true }),
+    ].join("\n");
+    const codexParsed = parseUsageOutput("codex", codexStdout, "");
+    expect(codexParsed.uncachedInputTokens).toBe(400);
+    expect(codexParsed.cacheReadInputTokens).toBe(100);
+    expect(codexParsed.outputTokens).toBe(80);
+    expect(codexParsed.reasoningIncludedInOutput).toBe(true);
+    expect(codexParsed.costProvenance).toBe("unknown");
+
+    const aiderStdout = [
+      JSON.stringify({
+        prompt_tokens: 320,
+        completion_tokens: 90,
+        cache_read_tokens: 50,
+        cache_write_tokens: 10,
+        total_cost: 0.004,
+      }),
+      JSON.stringify({ status: "done" }),
+    ].join("\n");
+    const aiderParsed = parseUsageOutput("aider", aiderStdout, "");
+    expect(aiderParsed.uncachedInputTokens).toBe(320);
+    expect(aiderParsed.cacheReadInputTokens).toBe(50);
+    expect(aiderParsed.cacheCreationInputTokens).toBe(10);
+    expect(aiderParsed.outputTokens).toBe(90);
+    expect(aiderParsed.reasoningIncludedInOutput).toBe(false);
+    expect(aiderParsed.costUsd).toBeCloseTo(0.004, 6);
+    expect(aiderParsed.costProvenance).toBe("estimated");
+  });
+
   it("returns safe unknown usage for parser='none' and malformed garbage input", () => {
     const none = parseUsageOutput("none", "anything here", "");
     expect(none.costUsd).toBeNull();
